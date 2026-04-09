@@ -1,0 +1,613 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0a1628;--navy2:#0f2040;--navy3:#162b4f;
+  --teal:#00d4aa;--teal2:#00a882;--teal3:#007a5e;
+  --amber:#f59e0b;--red:#ef4444;--blue:#3b82f6;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --border:rgba(0,212,170,0.15);--border2:rgba(0,212,170,0.3);
+  --mono:'Space Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+}
+body{background:var(--navy);color:var(--text);font-family:var(--sans);font-size:13px}
+
+/* Layout */
+.dash{display:grid;grid-template-columns:1fr 260px;grid-template-rows:auto 1fr auto;gap:0;height:100vh;min-height:600px}
+.topbar{grid-column:1/-1;background:var(--navy2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:16px}
+.main{position:relative;overflow:hidden;background:var(--navy)}
+.sidebar{background:var(--navy2);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;gap:0}
+.statusbar{grid-column:1/-1;background:var(--navy2);border-top:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;gap:20px;font-family:var(--mono);font-size:11px;color:var(--text3)}
+
+/* Topbar */
+.logo{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--teal);letter-spacing:2px;text-transform:uppercase}
+.logo span{color:var(--text2);font-weight:400}
+.tag{background:rgba(0,212,170,0.1);border:1px solid var(--border2);color:var(--teal);font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;letter-spacing:1px}
+.tag.red{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--red)}
+.tag.amber{background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.3);color:var(--amber)}
+.flex1{flex:1}
+.btn{background:rgba(0,212,170,0.08);border:1px solid var(--border2);color:var(--teal);font-family:var(--mono);font-size:10px;padding:5px 12px;border-radius:3px;cursor:pointer;letter-spacing:1px;transition:all .2s}
+.btn:hover{background:rgba(0,212,170,0.18)}
+.btn.active{background:rgba(0,212,170,0.2);border-color:var(--teal)}
+.topbar-stats{display:flex;gap:20px;margin-left:auto}
+.tstat{text-align:right}
+.tstat-val{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--teal)}
+.tstat-val.red{color:var(--red)}
+.tstat-val.amber{color:var(--amber)}
+.tstat-lbl{font-size:10px;color:var(--text3);letter-spacing:.5px}
+
+/* Map canvas */
+#map-canvas{width:100%;height:100%;cursor:crosshair}
+.map-overlay{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.map-badge{background:rgba(10,22,40,0.85);border:1px solid var(--border);padding:6px 10px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--text2);backdrop-filter:blur(4px)}
+.map-badge strong{color:var(--teal);display:block;font-size:10px;letter-spacing:1px;margin-bottom:2px}
+.map-controls{position:absolute;bottom:12px;left:12px;display:flex;gap:6px}
+.map-controls .btn{font-size:11px;padding:5px 10px}
+.legend{position:absolute;bottom:12px;right:12px;background:rgba(10,22,40,0.85);border:1px solid var(--border);padding:8px 12px;border-radius:4px;backdrop-filter:blur(4px)}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);margin-bottom:4px}
+.legend-item:last-child{margin-bottom:0}
+.ldot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.lline{width:16px;height:2px;flex-shrink:0}
+
+/* Sidebar sections */
+.shead{padding:10px 14px 6px;font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.shead .count{background:rgba(0,212,170,0.1);color:var(--teal);font-size:10px;padding:2px 6px;border-radius:10px}
+.shead .count.red{background:rgba(239,68,68,0.1);color:var(--red)}
+.alert-item{padding:8px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.alert-item:hover{background:rgba(255,255,255,0.04)}
+.alert-item.active{background:rgba(0,212,170,0.07);border-left:2px solid var(--teal)}
+.alert-item.red{border-left:2px solid var(--red)}
+.alert-item.amber{border-left:2px solid var(--amber)}
+.alert-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.alert-id{font-family:var(--mono);font-size:10px;color:var(--teal);font-weight:700}
+.alert-id.red{color:var(--red)}
+.alert-id.amber{color:var(--amber)}
+.alert-time{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.alert-desc{font-size:11px;color:var(--text);line-height:1.4;margin-bottom:3px}
+.alert-sub{font-size:10px;color:var(--text3)}
+
+/* Vessel panel */
+.vessel-panel{padding:10px 14px;flex:1}
+.vprop{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.vprop-lbl{color:var(--text3);font-size:11px}
+.vprop-val{font-family:var(--mono);font-size:11px;color:var(--text)}
+.vprop-val.hot{color:var(--red)}
+.vprop-val.warn{color:var(--amber)}
+.vprop-val.ok{color:var(--teal)}
+.risk-bar-wrap{margin:10px 0 4px}
+.risk-bar-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:5px}
+.risk-bar-track{background:rgba(255,255,255,0.07);height:6px;border-radius:3px;overflow:hidden}
+.risk-bar-fill{height:100%;border-radius:3px;transition:width .6s}
+
+/* Chart area */
+.chart-section{border-top:1px solid var(--border);padding:10px 14px}
+.chart-title{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1px;margin-bottom:8px}
+#mini-chart{width:100%;height:60px}
+
+/* Status bar */
+.pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+.sb-item{display:flex;align-items:center;gap:6px}
+
+/* Tooltip */
+#tooltip{position:absolute;display:none;background:rgba(10,22,40,0.95);border:1px solid var(--border2);padding:8px 12px;border-radius:4px;font-size:11px;pointer-events:none;z-index:10;min-width:160px}
+#tooltip .tt-id{font-family:var(--mono);font-size:12px;font-weight:700;margin-bottom:5px}
+#tooltip .tt-row{display:flex;justify-content:space-between;gap:16px;color:var(--text2);margin-bottom:2px}
+#tooltip .tt-row span:last-child{color:var(--text)}
+
+/* Scan line */
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}
+.scan-line{position:absolute;top:0;left:0;width:25%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,212,170,0.04),transparent);animation:scan 6s linear infinite;pointer-events:none}
+
+/* Alert flash */
+@keyframes alertpulse{0%,100%{opacity:1}50%{opacity:.4}}
+.flash{animation:alertpulse 1s ease-in-out infinite}
+
+/* Filter tabs */
+.ftabs{display:flex;gap:0;padding:8px 14px;border-bottom:1px solid var(--border)}
+.ftab{font-size:10px;font-family:var(--mono);padding:4px 8px;border-radius:3px;cursor:pointer;color:var(--text3);transition:all .15s;letter-spacing:.5px}
+.ftab.on{background:rgba(0,212,170,0.1);color:var(--teal)}
+
+/* Modal */
+#modal{display:none;position:absolute;inset:0;background:rgba(10,22,40,0.85);z-index:20;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+#modal.show{display:flex}
+.modal-box{background:var(--navy3);border:1px solid var(--border2);border-radius:6px;width:340px;max-height:80%;overflow-y:auto}
+.modal-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-family:var(--mono);font-size:12px;letter-spacing:1px;color:var(--teal)}
+.modal-close{cursor:pointer;color:var(--text3);font-size:16px;line-height:1;padding:0 4px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:14px 16px}
+.modal-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px}
+.modal-row:last-child{border-bottom:none}
+.modal-row span:first-child{color:var(--text3)}
+.modal-row span:last-child{font-family:var(--mono);color:var(--text)}
+.modal-action{margin-top:14px;display:flex;gap:8px}
+.modal-action .btn{flex:1;text-align:center;font-size:11px}
+.btn-red{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.4);color:var(--red)}
+.btn-red:hover{background:rgba(239,68,68,0.2)}
+</style>
+
+<div class="dash">
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="logo">MARIS<span>-EEZ</span></div>
+    <div class="tag">LIVE</div>
+    <div class="tag amber flash" id="alert-count-tag">3 ALERTS</div>
+    <div class="tag" id="zone-tag">ZONE: IND-EEZ-07</div>
+    <div class="flex1"></div>
+    <button class="btn active" id="btn-ais" onclick="toggleLayer('ais')">AIS</button>
+    <button class="btn active" id="btn-sar" onclick="toggleLayer('sar')">SAR</button>
+    <button class="btn" id="btn-zones" onclick="toggleLayer('zones')">RISK ZONES</button>
+    <button class="btn" id="btn-tracks" onclick="toggleLayer('tracks')">TRACKS</button>
+    <div class="topbar-stats">
+      <div class="tstat"><div class="tstat-val" id="stat-vessels">42</div><div class="tstat-lbl">VESSELS</div></div>
+      <div class="tstat"><div class="tstat-val amber" id="stat-dark">7</div><div class="tstat-lbl">DARK</div></div>
+      <div class="tstat"><div class="tstat-val red" id="stat-alerts">3</div><div class="tstat-lbl">HIGH RISK</div></div>
+    </div>
+  </div>
+
+  <!-- Map area -->
+  <div class="main">
+    <canvas id="map-canvas"></canvas>
+    <div class="scan-line"></div>
+    <div class="map-overlay">
+      <div class="map-badge"><strong>COORDINATES</strong><span id="coord-display">12.4°N 72.8°E</span></div>
+      <div class="map-badge"><strong>SCAN EPOCH</strong><span id="time-display">--:--:-- UTC</span></div>
+    </div>
+    <div class="map-controls">
+      <button class="btn" onclick="zoomIn()">+ ZOOM</button>
+      <button class="btn" onclick="zoomOut()">− ZOOM</button>
+      <button class="btn" onclick="resetView()">RESET</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="ldot" style="background:var(--teal)"></div>Normal vessel</div>
+      <div class="legend-item"><div class="ldot" style="background:var(--amber)"></div>Suspicious</div>
+      <div class="legend-item"><div class="ldot" style="background:var(--red)"></div>Dark/high risk</div>
+      <div class="legend-item"><div class="ldot" style="background:#a78bfa"></div>SAR target</div>
+      <div class="legend-item"><div class="lline" style="background:rgba(239,68,68,0.5)"></div>Risk zone</div>
+    </div>
+    <div id="tooltip">
+      <div class="tt-id" id="tt-id">VESSEL-01</div>
+      <div class="tt-row"><span>Type</span><span id="tt-type">—</span></div>
+      <div class="tt-row"><span>Speed</span><span id="tt-speed">—</span></div>
+      <div class="tt-row"><span>AIS</span><span id="tt-ais">—</span></div>
+      <div class="tt-row"><span>Risk</span><span id="tt-risk">—</span></div>
+    </div>
+    <div id="modal">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3 id="modal-title">VESSEL DETAIL</h3>
+          <span class="modal-close" onclick="closeModal()">×</span>
+        </div>
+        <div class="modal-body">
+          <div id="modal-content"></div>
+          <div class="modal-action">
+            <button class="btn" onclick="closeModal()">CLOSE</button>
+            <button class="btn btn-red" onclick="flagVessel()">FLAG & ALERT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="shead">Alerts <span class="count red" id="alert-badge">3</span></div>
+    <div class="ftabs">
+      <span class="ftab on" onclick="filterAlerts('all',this)">ALL</span>
+      <span class="ftab" onclick="filterAlerts('dark',this)">DARK</span>
+      <span class="ftab" onclick="filterAlerts('rendezvous',this)">RNDZ</span>
+      <span class="ftab" onclick="filterAlerts('iuu',this)">IUU</span>
+    </div>
+    <div id="alert-list"></div>
+
+    <div class="shead" style="margin-top:4px">Selected Vessel</div>
+    <div class="vessel-panel" id="vessel-panel">
+      <div style="color:var(--text3);font-size:11px;padding:8px 0">Click a vessel on the map to inspect.</div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-title">ANOMALY SCORE — 24H</div>
+      <canvas id="mini-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="statusbar">
+    <div class="sb-item"><span class="pulse"></span> SYSTEM ONLINE</div>
+    <div class="sb-item">KAFKA: 2.1k MSG/S</div>
+    <div class="sb-item">SPARK: 6 NODES</div>
+    <div class="sb-item">SAR: SENTINEL-1 PASS IN 00:23:11</div>
+    <div class="sb-item">ML MODEL: v2.4.1 | ACC 94.3%</div>
+    <div class="sb-item flex1" style="justify-content:flex-end;flex:1;text-align:right" id="sb-clock">—</div>
+  </div>
+</div>
+
+<script>
+const W=()=>document.getElementById('map-canvas').width;
+const H=()=>document.getElementById('map-canvas').height;
+const canvas=document.getElementById('map-canvas');
+const ctx=canvas.getContext('2d');
+let zoom=1,offsetX=0,offsetY=0;
+let showAIS=true,showSAR=true,showZones=false,showTracks=false;
+let selectedVessel=null;
+let filterMode='all';
+let tick=0;
+
+const VESSELS=[
+  {id:'MV RAJAN',mmsi:'419001234',type:'Fishing',lat:.38,lng:.42,speed:3.2,heading:45,ais:true,risk:12,color:'teal',flag:'IND'},
+  {id:'SS DAMIR',mmsi:'419002891',type:'Cargo',lat:.55,lng:.61,speed:12.1,heading:112,ais:true,risk:8,color:'teal',flag:'UAE'},
+  {id:'FV-UNKNOWN',mmsi:'—',type:'Fishing',lat:.25,lng:.28,speed:0.4,heading:270,ais:false,risk:91,color:'red',flag:'?',dark:true},
+  {id:'MV ANANYA',mmsi:'419003312',type:'Tanker',lat:.68,lng:.35,speed:9.8,heading:200,ais:true,risk:18,color:'teal',flag:'IND'},
+  {id:'VESSEL-X1',mmsi:'419009911',type:'Unknown',lat:.48,lng:.74,speed:1.1,heading:355,ais:false,risk:78,color:'red',flag:'?',dark:true},
+  {id:'FV SUNITA',mmsi:'419005512',type:'Fishing',lat:.32,lng:.55,speed:4.3,heading:88,ais:true,risk:42,color:'amber',flag:'IND'},
+  {id:'MV COASTAL',mmsi:'419006771',type:'Cargo',lat:.72,lng:.68,speed:11.2,heading:165,ais:true,risk:6,color:'teal',flag:'SRI'},
+  {id:'FV DARK-2',mmsi:'—',type:'Fishing',lat:.18,lng:.45,speed:2.1,heading:320,ais:false,risk:85,color:'red',flag:'?',dark:true},
+  {id:'FV HORIZON',mmsi:'419007234',type:'Fishing',lat:.61,lng:.22,speed:5.6,heading:190,ais:true,risk:33,color:'amber',flag:'IND'},
+  {id:'PATROL-01',mmsi:'419008881',type:'Coast Guard',lat:.44,lng:.52,speed:18.4,heading:70,ais:true,risk:2,color:'teal',flag:'IND'},
+  {id:'SAR-TGT-A',mmsi:'—',type:'Unknown',lat:.35,lng:.67,speed:0.9,heading:0,ais:false,risk:62,color:'sar',flag:'?'},
+  {id:'MV SUNDARI',mmsi:'419010023',type:'Tanker',lat:.80,lng:.48,speed:8.7,heading:250,ais:true,risk:14,color:'teal',flag:'SGP'},
+  {id:'RENDEZVOUS',mmsi:'419011456',type:'Fishing',lat:.52,lng:.38,speed:0.2,heading:180,ais:true,risk:73,color:'amber',flag:'IND'},
+];
+
+const RISK_ZONES=[
+  {x:.15,y:.12,w:.28,h:.22,label:'IUU HOTSPOT',risk:'high'},
+  {x:.60,y:.55,w:.22,h:.18,label:'SMUGGLING CORRIDOR',risk:'high'},
+  {x:.35,y:.60,w:.18,h:.14,label:'RNDZ ZONE',risk:'med'},
+];
+
+const ALERTS=[
+  {id:'ALT-001',vessel:'FV-UNKNOWN',type:'dark',severity:'red',desc:'AIS transponder disabled — 4h dark activity',detail:'Vessel ceased AIS transmission at 03:12 UTC. Speed ~0.4kn. Possible IUU fishing operation.',time:'04:17'},
+  {id:'ALT-002',vessel:'RENDEZVOUS',type:'rendezvous',severity:'amber',desc:'Vessel rendezvous detected — 2 ships',detail:'Two vessels within 0.3nm for 35 minutes in international waters. Possible transhipment.',time:'03:55'},
+  {id:'ALT-003',vessel:'VESSEL-X1',type:'dark',severity:'red',desc:'Unidentified vessel — no AIS, SAR match',detail:'SAR image correlation found vessel with no AIS match. Heading toward restricted zone.',time:'03:30'},
+  {id:'ALT-004',vessel:'FV SUNITA',type:'iuu',severity:'amber',desc:'Pattern anomaly — loitering in protected zone',detail:'Vessel has made 4 slow passes within 2nm of protected marine reserve.',time:'02:48'},
+  {id:'ALT-005',vessel:'FV DARK-2',type:'dark',severity:'red',desc:'Dark vessel — moving at night, no registry',detail:'Detected via SAR only. No AIS. Speed and course inconsistent with legitimate traffic.',time:'02:11'},
+];
+
+const SAR_TARGETS=[{lat:.35,lng:.67},{lat:.17,lng:.44}];
+
+function vx(v){return canvas.width*(v.lng*0.9+0.05)*zoom+offsetX}
+function vy(v){return canvas.height*(v.lat*0.8+0.1)*zoom+offsetY}
+
+function vcol(v){
+  if(v.color==='red') return '#ef4444';
+  if(v.color==='amber') return '#f59e0b';
+  if(v.color==='sar') return '#a78bfa';
+  return '#00d4aa';
+}
+
+function drawGrid(){
+  ctx.strokeStyle='rgba(0,212,170,0.07)';
+  ctx.lineWidth=0.5;
+  const cols=12,rows=8;
+  for(let i=0;i<=cols;i++){
+    const x=canvas.width/cols*i*zoom+offsetX;
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();
+  }
+  for(let j=0;j<=rows;j++){
+    const y=canvas.height/rows*j*zoom+offsetY;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();
+  }
+}
+
+function drawEEZ(){
+  const margin=canvas.width*0.06;
+  const t=margin,b=canvas.height-margin;
+  const l=margin*1.2,r=canvas.width-margin;
+  ctx.setLineDash([8,4]);
+  ctx.strokeStyle='rgba(0,212,170,0.4)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(l,t);ctx.lineTo(r,t);ctx.lineTo(r,b);ctx.lineTo(l,b);ctx.lineTo(l,t);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(0,212,170,0.7)';
+  ctx.font='500 10px "Space Mono",monospace';
+  ctx.fillText('EXCLUSIVE ECONOMIC ZONE — IND-EEZ-07',l+8,t+14);
+}
+
+function drawRiskZones(){
+  if(!showZones) return;
+  RISK_ZONES.forEach(z=>{
+    const x=canvas.width*z.x*zoom+offsetX,y=canvas.height*z.y*zoom+offsetY;
+    const w=canvas.width*z.w*zoom,h=canvas.height*z.h*zoom;
+    const col=z.risk==='high'?'rgba(239,68,68,':'rgba(245,158,11,';
+    ctx.fillStyle=col+'0.07)';
+    ctx.fillRect(x,y,w,h);
+    ctx.strokeStyle=col+'0.4)';
+    ctx.setLineDash([4,4]);
+    ctx.lineWidth=1;
+    ctx.strokeRect(x,y,w,h);
+    ctx.setLineDash([]);
+    ctx.fillStyle=col+'0.8)';
+    ctx.font='500 9px "Space Mono",monospace';
+    ctx.fillText(z.label,x+6,y+13);
+  });
+}
+
+function drawVesselTrack(v){
+  if(!showTracks) return;
+  const x=vx(v),y=vy(v);
+  const dx=Math.cos((v.heading-90)*Math.PI/180)*60*zoom;
+  const dy=Math.sin((v.heading-90)*Math.PI/180)*60*zoom;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x-dx*2,y-dy*2);
+  ctx.strokeStyle=vcol(v)+'44';
+  ctx.lineWidth=1;
+  ctx.setLineDash([3,4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawVessel(v){
+  const x=vx(v),y=vy(v);
+  const isSelected=selectedVessel&&selectedVessel.id===v.id;
+  const r=v.color==='red'?7:6;
+
+  drawVesselTrack(v);
+
+  if(isSelected){
+    ctx.beginPath();ctx.arc(x,y,r+8,0,Math.PI*2);
+    ctx.strokeStyle=vcol(v)+'55';ctx.lineWidth=1.5;
+    ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
+  }
+
+  if(v.dark){
+    const pulse=0.7+0.3*Math.sin(tick*0.08);
+    ctx.beginPath();ctx.arc(x,y,r+4*pulse,0,Math.PI*2);
+    ctx.strokeStyle='rgba(239,68,68,0.4)';ctx.lineWidth=1;ctx.stroke();
+  }
+
+  // Ship triangle
+  const ang=(v.heading-90)*Math.PI/180;
+  const sz=r*1.4;
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.beginPath();
+  ctx.moveTo(0,-sz);ctx.lineTo(sz*0.6,sz*0.8);ctx.lineTo(-sz*0.6,sz*0.8);ctx.closePath();
+  ctx.fillStyle=vcol(v);
+  ctx.fill();
+  if(isSelected){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}
+  ctx.restore();
+
+  if(showAIS&&!v.ais){
+    ctx.font='bold 10px sans-serif';ctx.fillStyle='#ef4444';
+    ctx.fillText('⊗',x+6,y-6);
+  }
+
+  if(v.color==='sar'){
+    ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);
+    ctx.strokeStyle='rgba(167,139,250,0.5)';ctx.lineWidth=1;
+    ctx.setLineDash([2,2]);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+
+function drawSARTargets(){
+  if(!showSAR) return;
+  SAR_TARGETS.forEach(t=>{
+    const x=canvas.width*(t.lng*0.9+0.05)*zoom+offsetX;
+    const y=canvas.height*(t.lat*0.8+0.1)*zoom+offsetY;
+    ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);
+    ctx.strokeStyle='rgba(167,139,250,0.3)';ctx.lineWidth=1;
+    ctx.setLineDash([2,3]);ctx.stroke();ctx.setLineDash([]);
+    ctx.font='9px "Space Mono"';ctx.fillStyle='rgba(167,139,250,0.7)';
+    ctx.fillText('SAR',x-8,y+3);
+  });
+}
+
+function drawFrame(){
+  const cw=canvas.width,ch=canvas.height;
+  ctx.clearRect(0,0,cw,ch);
+  ctx.fillStyle='#0a1628';ctx.fillRect(0,0,cw,ch);
+  drawGrid();
+  drawEEZ();
+  drawRiskZones();
+  drawSARTargets();
+  VESSELS.forEach(drawVessel);
+  tick++;
+  requestAnimationFrame(drawFrame);
+}
+
+function resize(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  canvas.width=rect.width;canvas.height=rect.height;
+}
+
+window.addEventListener('resize',resize);
+resize();
+
+// Mouse interaction
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let hovered=null;
+  VESSELS.forEach(v=>{
+    const dx=vx(v)-mx,dy=vy(v)-my;
+    if(Math.sqrt(dx*dx+dy*dy)<14) hovered=v;
+  });
+  const tt=document.getElementById('tooltip');
+  if(hovered){
+    tt.style.display='block';
+    tt.style.left=(mx+16)+'px';tt.style.top=(my-10)+'px';
+    document.getElementById('tt-id').textContent=hovered.id;
+    document.getElementById('tt-id').style.color=vcol(hovered);
+    document.getElementById('tt-type').textContent=hovered.type;
+    document.getElementById('tt-speed').textContent=hovered.speed+'kn';
+    document.getElementById('tt-ais').textContent=hovered.ais?'ACTIVE':'DARK';
+    document.getElementById('tt-ais').style.color=hovered.ais?'#00d4aa':'#ef4444';
+    document.getElementById('tt-risk').textContent=hovered.risk+'%';
+    document.getElementById('tt-risk').style.color=hovered.risk>60?'#ef4444':hovered.risk>30?'#f59e0b':'#00d4aa';
+    canvas.style.cursor='pointer';
+  } else {
+    tt.style.display='none';
+    canvas.style.cursor='crosshair';
+  }
+  // update coord display
+  const latVal=(90-(my/canvas.height*90)).toFixed(1);
+  const lngVal=(mx/canvas.width*80+60).toFixed(1);
+  document.getElementById('coord-display').textContent=latVal+'°N '+lngVal+'°E';
+});
+
+canvas.addEventListener('click',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let clicked=null;
+  VESSELS.forEach(v=>{
+    const dx=vx(v)-mx,dy=vy(v)-my;
+    if(Math.sqrt(dx*dx+dy*dy)<14) clicked=v;
+  });
+  if(clicked){
+    selectedVessel=clicked;
+    showVesselPanel(clicked);
+  }
+});
+
+canvas.addEventListener('dblclick',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let clicked=null;
+  VESSELS.forEach(v=>{
+    const dx=vx(v)-mx,dy=vy(v)-my;
+    if(Math.sqrt(dx*dx+dy*dy)<14) clicked=v;
+  });
+  if(clicked) openModal(clicked);
+});
+
+let isDragging=false,dragX=0,dragY=0;
+canvas.addEventListener('mousedown',e=>{isDragging=true;dragX=e.clientX;dragY=e.clientY});
+canvas.addEventListener('mouseup',()=>isDragging=false);
+canvas.addEventListener('mouseleave',()=>{isDragging=false;document.getElementById('tooltip').style.display='none'});
+canvas.addEventListener('mousemove',e=>{
+  if(isDragging){offsetX+=e.clientX-dragX;offsetY+=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY}
+});
+
+// Zoom
+function zoomIn(){zoom=Math.min(zoom*1.25,4)}
+function zoomOut(){zoom=Math.max(zoom*0.8,0.5)}
+function resetView(){zoom=1;offsetX=0;offsetY=0}
+
+// Layer toggles
+function toggleLayer(l){
+  if(l==='ais'){showAIS=!showAIS;document.getElementById('btn-ais').classList.toggle('active',showAIS)}
+  if(l==='sar'){showSAR=!showSAR;document.getElementById('btn-sar').classList.toggle('active',showSAR)}
+  if(l==='zones'){showZones=!showZones;document.getElementById('btn-zones').classList.toggle('active',showZones)}
+  if(l==='tracks'){showTracks=!showTracks;document.getElementById('btn-tracks').classList.toggle('active',showTracks)}
+}
+
+// Alerts
+function renderAlerts(){
+  const list=document.getElementById('alert-list');
+  const filtered=ALERTS.filter(a=>filterMode==='all'||a.type===filterMode);
+  list.innerHTML=filtered.map(a=>`
+    <div class="alert-item ${a.severity}" onclick="selectAlertVessel('${a.vessel}')">
+      <div class="alert-top">
+        <span class="alert-id ${a.severity}">${a.id}</span>
+        <span class="alert-time">${a.time} UTC</span>
+      </div>
+      <div class="alert-desc">${a.desc}</div>
+      <div class="alert-sub">${a.vessel}</div>
+    </div>`).join('');
+  document.getElementById('alert-badge').textContent=filtered.length;
+  document.getElementById('alert-count-tag').textContent=ALERTS.filter(x=>x.severity==='red').length+' ALERTS';
+}
+
+function filterAlerts(mode,el){
+  filterMode=mode;
+  document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderAlerts();
+}
+
+function selectAlertVessel(name){
+  const v=VESSELS.find(v=>v.id===name);
+  if(v){selectedVessel=v;showVesselPanel(v)}
+}
+
+// Vessel panel
+function showVesselPanel(v){
+  const riskColor=v.risk>60?'hot':v.risk>30?'warn':'ok';
+  const riskBar=v.risk>60?'#ef4444':v.risk>30?'#f59e0b':'#00d4aa';
+  document.getElementById('vessel-panel').innerHTML=`
+    <div class="vprop"><span class="vprop-lbl">Vessel ID</span><span class="vprop-val" style="color:${vcol(v)}">${v.id}</span></div>
+    <div class="vprop"><span class="vprop-lbl">MMSI</span><span class="vprop-val">${v.mmsi}</span></div>
+    <div class="vprop"><span class="vprop-lbl">Type</span><span class="vprop-val">${v.type}</span></div>
+    <div class="vprop"><span class="vprop-lbl">Flag</span><span class="vprop-val">${v.flag}</span></div>
+    <div class="vprop"><span class="vprop-lbl">Speed</span><span class="vprop-val">${v.speed} kn</span></div>
+    <div class="vprop"><span class="vprop-lbl">Heading</span><span class="vprop-val">${v.heading}°</span></div>
+    <div class="vprop"><span class="vprop-lbl">AIS</span><span class="vprop-val ${v.ais?'ok':'hot'}">${v.ais?'ACTIVE':'DARK'}</span></div>
+    <div class="risk-bar-wrap">
+      <div class="risk-bar-lbl"><span>Risk score</span><span class="vprop-val ${riskColor}">${v.risk}%</span></div>
+      <div class="risk-bar-track"><div class="risk-bar-fill" style="width:${v.risk}%;background:${riskBar}"></div></div>
+    </div>
+    <button class="btn" style="width:100%;margin-top:8px;font-size:10px" onclick="openModal(VESSELS.find(x=>x.id==='${v.id}'))">VIEW FULL DETAIL ↗</button>
+  `;
+}
+
+// Modal
+let modalVessel=null;
+function openModal(v){
+  modalVessel=v;
+  document.getElementById('modal-title').textContent='VESSEL: '+v.id;
+  document.getElementById('modal-content').innerHTML=`
+    ${[
+      ['MMSI',v.mmsi],['Type',v.type],['Flag State',v.flag],
+      ['Speed',v.speed+' kn'],['Heading',v.heading+'°'],
+      ['AIS Status',v.ais?'ACTIVE':'DARK — TRANSPONDER OFF'],
+      ['Risk Score',v.risk+'%'],
+      ['Anomaly',v.risk>60?'HIGH — Immediate attention required':v.risk>30?'MEDIUM — Monitor closely':'LOW — Normal activity'],
+      ['Last Seen','04:17:32 UTC'],['Position',`${(v.lat*20+5).toFixed(2)}°N ${(v.lng*30+65).toFixed(2)}°E`]
+    ].map(([l,r])=>`<div class="modal-row"><span>${l}</span><span style="color:${l==='AIS Status'&&!v.ais?'#ef4444':l==='Risk Score'&&v.risk>60?'#ef4444':l==='Risk Score'&&v.risk>30?'#f59e0b':'var(--text)'}">${r}</span></div>`).join('')}
+  `;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function flagVessel(){
+  if(modalVessel){
+    closeModal();
+    alert('Vessel '+modalVessel.id+' has been flagged and Coast Guard alerted.');
+  }
+}
+
+// Mini chart
+function drawMiniChart(){
+  const c=document.getElementById('mini-chart');
+  const ctx2=c.getContext('2d');
+  const w=c.width=c.offsetWidth||226,h=c.height=60;
+  const data=Array.from({length:24},(_,i)=>{
+    const base=15;
+    if(i===14||i===15) return 78+Math.random()*15;
+    if(i===20||i===21) return 62+Math.random()*20;
+    return base+Math.random()*22;
+  });
+  ctx2.clearRect(0,0,w,h);
+  ctx2.fillStyle='rgba(0,212,170,0.07)';
+  const sw=w/data.length;
+  ctx2.beginPath();ctx2.moveTo(0,h);
+  data.forEach((v,i)=>{ctx2.lineTo(i*sw,h-(v/100)*h)});
+  ctx2.lineTo(w,h);ctx2.closePath();ctx2.fill();
+  ctx2.beginPath();ctx2.moveTo(0,h-(data[0]/100)*h);
+  data.forEach((v,i)=>{ctx2.lineTo(i*sw,h-(v/100)*h)});
+  ctx2.strokeStyle='#00d4aa';ctx2.lineWidth=1.5;ctx2.stroke();
+  // Threshold line
+  ctx2.beginPath();ctx2.moveTo(0,h*0.4);ctx2.lineTo(w,h*0.4);
+  ctx2.strokeStyle='rgba(239,68,68,0.4)';ctx2.lineWidth=1;
+  ctx2.setLineDash([3,3]);ctx2.stroke();ctx2.setLineDash([]);
+}
+
+// Clock
+function updateClock(){
+  const now=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  const s=pad(now.getUTCHours())+':'+pad(now.getUTCMinutes())+':'+pad(now.getUTCSeconds())+' UTC';
+  document.getElementById('time-display').textContent=s;
+  document.getElementById('sb-clock').textContent=s;
+}
+
+renderAlerts();
+drawMiniChart();
+setInterval(updateClock,1000);
+updateClock();
+drawFrame();
+</script>
